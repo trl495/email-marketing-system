@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Bulk Upload Modal</title>
+</head>
+<body>
+
+<!--
+  Save as: src/main/resources/templates/fragments/bulk-upload-modal.html
+
+  Use it in subscribers.html (where you want the button to appear):
+      <div th:replace="~{fragments/bulk-upload-modal :: bulkUploadModal}"></div>
+
+  This file also opens directly in a browser for a quick test (th: attributes are ignored there).
+-->
+
+<div th:fragment="bulkUploadModal">
+
+    <style>
+        /* All classes are prefixed with "bu-" so they never clash with page / Bootstrap styles */
+        .bu-open-btn, .bu-btn {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: "Segoe UI", Arial, sans-serif;
+            cursor: pointer;
+            white-space: nowrap;
+            background: #2563eb;
+            color: #fff;
+            transition: background 0.2s;
+        }
+        .bu-open-btn:hover, .bu-btn:hover { background: #1d4ed8; }
+        .bu-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+        .bu-btn-secondary { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+        .bu-btn-secondary:hover { background: #f3f4f6; }
+
+        /* Modal */
+        dialog.bu-modal {
+            border: none;
+            border-radius: 14px;
+            padding: 0;
+            width: 560px;
+            max-width: calc(100% - 32px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            color: #1f2937;
+            font-family: "Segoe UI", Arial, sans-serif;
+            box-sizing: border-box;
+        }
+        dialog.bu-modal * { box-sizing: border-box; }
+        dialog.bu-modal::backdrop { background: rgba(15, 23, 42, 0.55); }
+        dialog.bu-modal[open] { animation: buIn 0.2s ease-out; }
+        @keyframes buIn {
+            from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        .bu-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 24px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .bu-head h2 { font-size: 18px; margin: 0; }
+        .bu-sub { font-size: 13px; color: #6b7280; margin: 4px 0 0; }
+        .bu-x {
+            background: transparent;
+            border: none;
+            color: #6b7280;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 6px;
+        }
+        .bu-x:hover { color: #111827; }
+        .bu-body { padding: 24px; }
+
+        /* Dropzone */
+        .bu-drop {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+            padding: 32px 16px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .bu-drop:hover, .bu-drop.bu-over { border-color: #2563eb; background: #eff6ff; }
+        .bu-drop-icon { font-size: 34px; line-height: 1; }
+        .bu-drop-title { font-size: 14px; font-weight: 600; }
+        .bu-drop-title span { color: #2563eb; text-decoration: underline; }
+        .bu-drop-note { font-size: 12px; color: #6b7280; }
+        .bu-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+        /* Selected file */
+        .bu-file {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-top: 14px;
+            padding: 10px 14px;
+            border: 1px solid #bfdbfe;
+            background: #eff6ff;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        .bu-file.bu-show { display: flex; }
+        .bu-file-name { flex: 1; font-weight: 600; word-break: break-all; }
+        .bu-file-size { color: #6b7280; font-size: 12px; white-space: nowrap; }
+        .bu-file-x {
+            background: transparent;
+            border: none;
+            color: #6b7280;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .bu-file-x:hover { color: #dc2626; }
+
+        .bu-error { display: none; margin-top: 10px; font-size: 13px; font-weight: 600; color: #b91c1c; }
+        .bu-error.bu-show { display: block; }
+
+        .bu-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+        .bu-sample { font-size: 13px; font-weight: 600; color: #2563eb; text-decoration: none; }
+        .bu-sample:hover { text-decoration: underline; }
+
+        /* Guide */
+        .bu-guide {
+            margin-top: 20px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 12px;
+            padding: 14px 18px;
+            font-size: 13px;
+            color: #78350f;
+        }
+        .bu-guide h3 { margin: 0 0 8px; font-size: 14px; }
+        .bu-guide ul { margin: 0 0 10px; padding-left: 18px; line-height: 1.7; }
+        .bu-guide code { background: #fef3c7; padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+        .bu-example {
+            display: block;
+            background: #fff;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #1f2937;
+        }
+    </style>
+
+    <!-- Button that opens the modal -->
+    <button type="button" id="buOpen" class="bu-open-btn">📥 Bulk Upload</button>
+
+    <!-- Modal -->
+    <dialog id="buModal" class="bu-modal" aria-labelledby="buTitle">
+        <div class="bu-head">
+            <div>
+                <h2 id="buTitle">📥 Bulk Upload Subscribers</h2>
+                <p class="bu-sub">Add many subscribers at once from a CSV file.</p>
+            </div>
+            <button type="button" id="buClose" class="bu-x" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="bu-body">
+            <form id="buForm" th:action="@{/subscribers/bulk-upload}" action="/subscribers/bulk-upload"
+                  method="post" enctype="multipart/form-data">
+
+                <label for="buFile" id="buDrop" class="bu-drop">
+                    <span class="bu-drop-icon">📄</span>
+                    <span class="bu-drop-title">Drag &amp; drop your CSV here, or <span>browse</span></span>
+                    <span class="bu-drop-note">.csv only &middot; max 5 MB</span>
+                    <input id="buFile" class="bu-input" type="file" name="file" accept=".csv,text/csv" required />
+                </label>
+
+                <div id="buChip" class="bu-file">
+                    <span>📎</span>
+                    <span id="buName" class="bu-file-name"></span>
+                    <span id="buSize" class="bu-file-size"></span>
+                    <button type="button" id="buRemove" class="bu-file-x" aria-label="Remove file">&times;</button>
+                </div>
+
+                <div id="buError" class="bu-error" role="alert"></div>
+
+                <div class="bu-actions">
+                    <a class="bu-sample" download="subscribers_sample.csv"
+                       href="data:text/csv;charset=utf-8,name,email%0AJohn%20Doe,john@example.com%0AJane%20Smith,jane@example.com%0A">⬇️ Download sample CSV</a>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" id="buCancel" class="bu-btn bu-btn-secondary">Cancel</button>
+                        <button type="submit" id="buSubmit" class="bu-btn" disabled>📤 Upload CSV</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="bu-guide">
+                <h3>CSV format</h3>
+                <ul>
+                    <li>Two columns: <code>name</code>, <code>email</code></li>
+                    <li>First row must be the header</li>
+                    <li>No commas inside a name</li>
+                    <li>Duplicate emails are skipped</li>
+                </ul>
+                <span class="bu-example">
+                    name,email<br>
+                    John Doe,john@example.com<br>
+                    Jane Smith,jane@example.com
+                </span>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        (function () {
+            var MAX_BYTES = 5 * 1024 * 1024; // keep in sync with spring.servlet.multipart.max-file-size
+
+            var modal  = document.getElementById('buModal');
+            var openB  = document.getElementById('buOpen');
+            var closeB = document.getElementById('buClose');
+            var cancel = document.getElementById('buCancel');
+            var form   = document.getElementById('buForm');
+            var input  = document.getElementById('buFile');
+            var drop   = document.getElementById('buDrop');
+            var chip   = document.getElementById('buChip');
+            var nameEl = document.getElementById('buName');
+            var sizeEl = document.getElementById('buSize');
+            var remove = document.getElementById('buRemove');
+            var errEl  = document.getElementById('buError');
+            var submit = document.getElementById('buSubmit');
+
+            function fmt(b) {
+                if (b < 1024) return b + ' B';
+                if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+                return (b / 1048576).toFixed(1) + ' MB';
+            }
+            function showError(m) { errEl.textContent = m; errEl.classList.add('bu-show'); }
+            function reset() {
+                input.value = '';
+                chip.classList.remove('bu-show');
+                errEl.classList.remove('bu-show');
+                submit.disabled = true;
+                submit.textContent = '📤 Upload CSV';
+            }
+            function handleFile() {
+                var f = input.files[0];
+                errEl.classList.remove('bu-show');
+                if (!f) { reset(); return; }
+                if (!/\.csv$/i.test(f.name)) { reset(); showError('Only .csv files are allowed.'); return; }
+                if (f.size === 0)            { reset(); showError('The selected file is empty.'); return; }
+                if (f.size > MAX_BYTES)      { reset(); showError('File is too large. Maximum size is 5 MB.'); return; }
+                nameEl.textContent = f.name;
+                sizeEl.textContent = fmt(f.size);
+                chip.classList.add('bu-show');
+                submit.disabled = false;
+            }
+
+            // Open / close
+            openB.addEventListener('click', function () { reset(); modal.showModal(); });
+            closeB.addEventListener('click', function () { modal.close(); });
+            cancel.addEventListener('click', function () { modal.close(); });
+            modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+            modal.addEventListener('close', reset);
+
+            // File select / remove
+            input.addEventListener('change', handleFile);
+            remove.addEventListener('click', reset);
+
+            // Drag & drop
+            ['dragenter', 'dragover'].forEach(function (ev) {
+                drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('bu-over'); });
+            });
+            ['dragleave', 'drop'].forEach(function (ev) {
+                drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('bu-over'); });
+            });
+            drop.addEventListener('drop', function (e) {
+                if (e.dataTransfer && e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    handleFile();
+                }
+            });
+
+            // Prevent double submit
+            form.addEventListener('submit', function () {
+                submit.disabled = true;
+                submit.textContent = '⏳ Uploading...';
+            });
+        })();
+    </script>
+</div>
+
+</body>
+</html>

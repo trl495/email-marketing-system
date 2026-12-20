@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- 👇 Navbar-a inga import panrom! -->
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div class="container mt-5">
+        <div class="p-5 mb-4 bg-white rounded-3 shadow-sm text-center">
+            <h1 class="display-5 fw-bold">Welcome to Email Marketing Pro! 🎉</h1>
+            <p class="col-md-8 fs-4 mx-auto">
+                Manage your subscribers, create powerful campaigns, and track your analytics all in one place.
+            </p>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
+                <a th:href="@{/subscribers}" class="btn btn-primary btn-lg px-4 me-md-2">Manage Subscribers</a>
+                <a th:href="@{/campaigns}" class="btn btn-success btn-lg px-4">Create Campaign</a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

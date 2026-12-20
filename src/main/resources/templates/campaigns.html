@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Campaigns</title>
+    <th:block th:replace="~{fragments/layout :: head}"></th:block>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+            margin: 0;
+            padding: 32px 16px;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        h1 { font-size: 26px; margin: 0 0 24px; }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card h2 { font-size: 18px; margin: 0 0 16px; }
+
+        /* Form */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full { grid-column: 1 / -1; }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 6px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        textarea { min-height: 110px; resize: vertical; }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .form-actions { margin-top: 20px; text-align: right; }
+
+        button {
+            padding: 10px 24px;
+            background: #16a34a;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover { background: #15803d; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; }
+
+        table { border-collapse: collapse; width: 100%; }
+
+        th, td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f9fafb;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6b7280;
+        }
+
+        tbody tr:hover { background: #f9fafb; }
+
+        td.id { width: 60px; color: #6b7280; }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .send-now { background: #dbeafe; color: #1e40af; }
+
+        .status-completed { background: #dcfce7; color: #166534; }
+        .status-scheduled { background: #e0e7ff; color: #3730a3; }
+        .status-sending { background: #dbeafe; color: #1e40af; }
+        .status-pending,
+        .status-queued,
+        .status-processing { background: #fef9c3; color: #854d0e; }
+        .status-failed { background: #fee2e2; color: #991b1b; }
+
+        .empty { text-align: center; color: #9ca3af; padding: 32px 0; }
+
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Navbar Import -->
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <h1>🚀 Campaign Management</h1>
+
+    <!-- Create Campaign Form -->
+    <div class="card">
+        <h2>Create New Campaign</h2>
+        <form th:action="@{/campaigns/create}" th:object="${campaign}" method="post">
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="name">Campaign Name</label>
+                    <input id="name" type="text" th:field="*{name}" placeholder="e.g. Diwali Offer" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="subject">Email Subject</label>
+                    <input id="subject" type="text" th:field="*{subject}" placeholder="e.g. Happy Diwali!" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="scheduledAt">📅 Schedule Date &amp; Time <span style="font-weight:400;color:#6b7280;">(optional)</span></label>
+                    <input id="scheduledAt" type="datetime-local" th:field="*{scheduledAt}" />
+                    <span class="hint">Empty-ah vittaa <strong>Send Now</strong>: udane send aagum.</span>
+                </div>
+
+                <div class="form-group full">
+                    <label for="content">Email Content</label>
+                    <textarea id="content" th:field="*{content}" placeholder="Write your email message here..." required></textarea>
+                </div>
+
+            </div>
+            <div class="form-actions">
+                <button type="submit" id="submitBtn">⚡ Send Now</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Campaign List -->
+    <div class="card">
+        <h2>All Campaigns</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Subject</th>
+                        <th>Scheduled Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="camp : ${campaigns}">
+                        <td class="id" th:text="${camp.id}"></td>
+                        <td th:text="${camp.name}"></td>
+                        <td th:text="${camp.subject}"></td>
+
+                        <!-- Scheduled time, or Send Now when empty -->
+                        <td>
+                            <span th:if="${camp.scheduledAt != null}"
+                                  th:text="${#temporals.format(camp.scheduledAt, 'dd-MMM-yyyy HH:mm')}"></span>
+                            <span th:if="${camp.scheduledAt == null}" class="badge send-now">⚡ Send Now</span>
+                        </td>
+
+                        <!-- Status -->
+                        <td>
+                            <span class="badge"
+                                  th:text="${camp.status}"
+                                  th:classappend="${camp.status != null} ? ('status-' + ${#strings.toLowerCase(camp.status)}) : ''"></span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(campaigns)}">
+                        <td colspan="5" class="empty">No campaigns yet. Create your first one above.</td>
+                    </tr>
+                </tbody>
+            </table>
+             <!-- 👇 PAGINATION CONTROLS -->
+            <nav th:if="${totalPages > 1}">
+                <ul class="pagination justify-content-center">
+                    
+                    <!-- Previous Button -->
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link" 
+                           th:href="@{/campaigns(page=${currentPage - 1}, size=${size})}">
+                            ⬅️ Previous
+                        </a>
+                    </li>
+
+                    <!-- Page Numbers -->
+                    <li class="page-item" 
+                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                        th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link" 
+                           th:href="@{/campaigns(page=${i}, size=${size})}"
+                           th:text="${i + 1}">1</a>
+                    </li>
+
+                    <!-- Next Button -->
+                    <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                        <a class="page-link" 
+                           th:href="@{/campaigns(page=${currentPage + 1}, size=${size})}">
+                            Next ➡️
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="text-center text-muted mt-2" th:if="${totalPages > 1}">
+                <small th:text="'Page ' + ${currentPage + 1} + ' of ' + ${totalPages}"></small>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script>
+    // Button label changes based on schedule field
+    (function () {
+        var input = document.getElementById('scheduledAt');
+        var btn = document.getElementById('submitBtn');
+        function update() {
+            btn.textContent = input.value ? '📅 Create & Schedule' : '⚡ Send Now';
+        }
+        input.addEventListener('input', update);
+        update();
+    })();
+</script>
+</body>
+</html>

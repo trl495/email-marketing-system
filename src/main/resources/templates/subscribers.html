@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Subscribers</title>
+
+    <th:block th:replace="~{fragments/layout :: head}"></th:block>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+            margin: 0;
+            padding: 32px 16px;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        h1 { font-size: 26px; margin: 0; }
+
+        .page-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .card h2 { font-size: 18px; margin: 0; }
+
+        .count {
+            font-size: 12px;
+            font-weight: 600;
+            color: #1d4ed8;
+            background: #dbeafe;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        /* Flash messages */
+        .flash {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+        .flash-success { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+        .flash-error   { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+        .flash-text { flex: 1; }
+        .flash-close {
+            background: transparent;
+            color: inherit;
+            border: none;
+            padding: 0 4px;
+            font-size: 20px;
+            line-height: 1;
+            opacity: 0.6;
+            cursor: pointer;
+        }
+        .flash-close:hover { opacity: 1; }
+
+        /* Add subscriber form */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 16px;
+            align-items: end;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"], input[type="email"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus, input[type="email"]:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .btn-add {
+            padding: 10px 24px;
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-add:hover { background: #1d4ed8; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; }
+
+        table { border-collapse: collapse; width: 100%; }
+
+        th, td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f9fafb;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6b7280;
+        }
+
+        tbody tr:hover { background: #f9fafb; }
+
+        td.id { width: 60px; color: #6b7280; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-inactive { background: #e5e7eb; color: #4b5563; }
+
+        .empty { text-align: center; color: #9ca3af; padding: 32px 0; }
+
+        @media (max-width: 640px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Navbar Import -->
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <!-- Page header: title + Bulk Upload button (modal comes from the fragment) -->
+    <div class="page-head">
+        <h1>📧 Subscriber Management</h1><div th:replace="~{fragments/bulk-upload-modal :: bulkUploadModal}"></div>
+       
+    </div>
+
+    <!-- Success / Error messages -->
+    <div th:if="${success}" class="flash flash-success" role="status">
+        <span class="flash-text" th:text="${success}"></span>
+        <button type="button" class="flash-close" aria-label="Dismiss"
+                onclick="this.parentElement.remove()">&times;</button>
+    </div>
+
+    <div th:if="${error}" class="flash flash-error" role="alert">
+        <span class="flash-text" th:text="${error}"></span>
+        <button type="button" class="flash-close" aria-label="Dismiss"
+                onclick="this.parentElement.remove()">&times;</button>
+    </div>
+
+    <!-- Add Subscriber Form -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Add New Subscriber</h2>
+        </div>
+        <form th:action="@{/subscribers/add}" th:object="${subscriber}" method="post">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input id="name" type="text" th:field="*{name}" placeholder="e.g. Venkatesh" required />
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" th:field="*{email}" placeholder="e.g. name@example.com" required />
+                </div>
+                <button type="submit" class="btn-add">Add Subscriber</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Subscriber List -->
+    <div class="card">
+        <div class="card-header">
+            <h2>All Subscribers</h2>
+            <span class="count" th:text="${#lists.size(subscribers)} + ' total'"></span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="sub : ${subscribers}">
+                        <td class="id" th:text="${sub.id}"></td>
+                        <td th:text="${sub.name}"></td>
+                        <td th:text="${sub.email}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:text="${sub.isActive ? 'Active' : 'Inactive'}"
+                                  th:classappend="${sub.isActive} ? 'badge-active' : 'badge-inactive'"></span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(subscribers)}">
+                        <td colspan="4" class="empty">No subscribers yet. Add your first one above.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- PAGINATION CONTROLS -->
+            <nav th:if="${totalPages > 1}">
+                <ul class="pagination justify-content-center">
+
+                    <!-- Previous Button -->
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/subscribers(page=${currentPage - 1}, size=${size})}">
+                            ⬅️ Previous
+                        </a>
+                    </li>
+
+                    <!-- Page Numbers -->
+                    <li class="page-item"
+                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                        th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link"
+                           th:href="@{/subscribers(page=${i}, size=${size})}"
+                           th:text="${i + 1}">1</a>
+                    </li>
+
+                    <!-- Next Button -->
+                    <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/subscribers(page=${currentPage + 1}, size=${size})}">
+                            Next ➡️
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Page Info -->
+            <div class="text-center text-muted mt-2" th:if="${totalPages > 1}">
+                <small th:text="'Page ' + ${currentPage + 1} + ' of ' + ${totalPages}"></small>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

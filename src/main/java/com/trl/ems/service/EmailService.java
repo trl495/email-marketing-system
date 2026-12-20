@@ -14,7 +14,7 @@ public class EmailService {
     public void sendEmail(String to, String subject, String body) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom("skylordguy143@gmail.com"); // Unga Gmail
+            message.setFrom("your email ..");
             message.setTo(to);
             message.setSubject(subject);
             message.setText(body);
